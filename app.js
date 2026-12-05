@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -18,7 +18,7 @@ const avHtml = p => p && p.avatar_url ? `<img src="${esc(p.avatar_url)}">` : esc
 let me = null, peer = null, peers = {}, rtc = null, pc = null, localStream = null;
 let callPeer = null, pendingIce = [], reg = false, recorder = null, chunks = [], flushing = false;
 
-// ---------- LOGIN (nomor HP + kode OTP, tanpa password) ----------
+// ---------- LOGIN (cukup nomor HP, tanpa OTP dan tanpa password) ----------
 const COUNTRIES = [['62','Indonesia'],['60','Malaysia'],['65','Singapura'],['63','Filipina'],['66','Thailand'],['84','Vietnam'],['91','India'],['966','Arab Saudi'],['61','Australia'],['81','Jepang'],['82','Korea Selatan'],['44','Inggris'],['1','Amerika Serikat']];
 const ccOpts = COUNTRIES.map(([c, n]) => `<option value="${c}">${n} (+${c})</option>`).join('');
 $('inCountry').innerHTML = ccOpts;
@@ -29,25 +29,24 @@ const fullPhone = (cc, local) => {
   return cc + d;
 };
 const setErr = m => { $('authErr').textContent = m; };
-const showStep = s => ['stepPhone', 'stepOtp', 'stepName'].forEach(id => $(id).classList.toggle('hide', id !== s));
+const showStep = s => ['stepPhone', 'stepName'].forEach(id => $(id).classList.toggle('hide', id !== s));
 let authPhone = '';
 
+// Nomor = akun. Password dibuat otomatis dari nomor, jadi user tidak mengisi apa pun.
 $('btnSendOtp').onclick = async () => {
   setErr('');
   authPhone = fullPhone($('inCountry').value, $('inPhone').value);
   if (authPhone.length < 8) return setErr('Nomor tidak valid.');
+  const email = emailOf(authPhone), password = 'chat-' + authPhone;
   $('btnSendOtp').disabled = true;
-  const { error } = await sb.auth.signInWithOtp({ phone: '+' + authPhone });
+  let { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    const r = await sb.auth.signUp({ email, password });
+    if (r.error) error = r.error;
+    else if (!r.data.session) error = { message: 'Matikan "Confirm email" di Supabase lalu coba lagi.' };
+    else error = null;
+  }
   $('btnSendOtp').disabled = false;
-  if (error) return setErr(error.message);
-  $('otpInfo').textContent = 'Kode dikirim ke +' + authPhone;
-  showStep('stepOtp');
-};
-$('btnBackPhone').onclick = () => { setErr(''); showStep('stepPhone'); };
-
-$('btnVerify').onclick = async () => {
-  setErr('');
-  const { error } = await sb.auth.verifyOtp({ phone: '+' + authPhone, token: $('inOtp').value.trim(), type: 'sms' });
   if (error) return setErr(error.message);
   start();
 };
@@ -68,10 +67,10 @@ async function start() {
   if (!session) { showStep('stepPhone'); return go('sLogin'); }
   const { data: prof, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (!error && !prof) {
-    authPhone = normPhone(session.user.phone || '');
+    authPhone = normPhone(session.user.phone || session.user.email.split('@')[0]);
     showStep('stepName'); return go('sLogin');
   }
-  me = (!error && prof) ? prof : (jget('me', null) || { id: session.user.id, phone: normPhone(session.user.phone || ''), name: 'User', verified: false });
+  me = (!error && prof) ? prof : (jget('me', null) || { id: session.user.id, phone: normPhone(session.user.phone || session.user.email.split('@')[0]), name: 'User', verified: false });
   jset('me', me);
   peers = jget('profiles', {});
 
