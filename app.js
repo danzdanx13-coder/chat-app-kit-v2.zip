@@ -1,5 +1,5 @@
-const SB_URL = 'https://mccctqiokfdsfbelxcxt.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1jY2N0cWlva2Zkc2ZiZWx4Y3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjIwMTAsImV4cCI6MjExMjAzODAxMH0.bVp4dzj6Fwb8nUIP3Dok4KpnfyPpyivmP2tKGATyWrI';
+const SB_URL = 'https://GANTI-PROJECT.supabase.co';
+const SB_KEY = 'GANTI-ANON-KEY';
 const ADMIN_PHONE = '62882006038555';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 
@@ -23,7 +23,11 @@ const COUNTRIES = [['62','Indonesia'],['60','Malaysia'],['65','Singapura'],['63'
 const ccOpts = COUNTRIES.map(([c, n]) => `<option value="${c}">${n} (+${c})</option>`).join('');
 $('inCountry').innerHTML = ccOpts;
 $('inTargetCc').innerHTML = ccOpts;
-const fullPhone = (cc, local) => cc + String(local).replace(/\D/g, '').replace(/^0+/, '');
+const fullPhone = (cc, local) => {
+  let d = String(local).replace(/\D/g, '').replace(/^0+/, '');
+  if (d.startsWith(cc) && d.length > cc.length + 6) d = d.slice(cc.length); // kode negara ikut diketik
+  return cc + d;
+};
 const setErr = m => { $('authErr').textContent = m; };
 const showStep = s => ['stepPhone', 'stepOtp', 'stepName'].forEach(id => $(id).classList.toggle('hide', id !== s));
 let authPhone = '';
